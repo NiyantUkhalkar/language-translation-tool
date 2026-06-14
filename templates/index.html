@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Language Translator</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+
+<div class="bg-orb" aria-hidden="true"></div>
+<div class="bg-orb orb2" aria-hidden="true"></div>
+
+<div class="container">
+
+    <div class="card" id="appCard">
+
+        <header class="header">
+            <div class="title-row">
+                <h1>
+                    <i class="fa-solid fa-language"></i>
+                    Language Translator
+                </h1>
+                <button id="themeBtn" type="button" class="theme-btn" title="Toggle theme">
+                    <i class="fa-solid fa-moon"></i>
+                    <span class="theme-label">Theme</span>
+                </button>
+            </div>
+            <p class="subtle">Translate instantly, learn words, rewrite style, and share.</p>
+        </header>
+
+        <div class="toolbar">
+            <label class="toggle" title="Auto-translate while you type (debounced)" >
+                <input id="liveToggle" type="checkbox" checked>
+                <span class="toggle-ui"></span>
+                <span class="toggle-label">Live</span>
+            </label>
+
+            <label class="toggle" title="Show extra learning hints after translate" >
+                <input id="learningToggle" type="checkbox" checked>
+                <span class="toggle-ui"></span>
+                <span class="toggle-label">Learning</span>
+            </label>
+
+            <div class="pill-row">
+                <span class="pill" id="detectedPill" aria-live="polite">Detected: —</span>
+                <span class="pill" id="historyCountPill">History: 0</span>
+            </div>
+        </div>
+
+        <form id="translatorForm" class="translator-form" autocomplete="off">
+
+            <div class="field">
+                <label class="sr-only" for="inputText">Text to translate</label>
+                <textarea
+                    id="inputText"
+                    placeholder="Enter text to translate..."></textarea>
+
+                <div class="meta">
+                    <span id="charCount" class="char-count">0 chars</span>
+                    <div class="meta-actions">
+                        <button type="button" id="clearBtn" class="link-btn" title="Clear input & output">
+                            Clear
+                        </button>
+                        <button type="button" id="copyInputBtn" class="link-btn" title="Copy input">
+                            Copy input
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <select id="sourceLang" aria-label="Source language">
+                    <option value="auto">Auto Language Detect</option>
+                    <option value="en">English</option>
+                    <option value="hi">Hindi</option>
+                    <option value="fr">French</option>
+                    <option value="es">Spanish</option>
+                    <option value="de">German</option>
+                    <option value="ja">Japanese</option>
+                </select>
+
+                <button type="button" id="swapBtn" title="Swap languages" aria-label="Swap languages">
+                    ⇄
+                </button>
+
+                <select id="targetLang" aria-label="Target language">
+                    <option value="hi">Hindi</option>
+                    <option value="en">English</option>
+                    <option value="fr">French</option>
+                    <option value="es">Spanish</option>
+                    <option value="de">German</option>
+                    <option value="ja">Japanese</option>
+                </select>
+
+                <select id="styleMode" aria-label="Rewrite mode">
+                    <option value="default" selected>Style: Default</option>
+                    <option value="formal">Style: Formal</option>
+                    <option value="casual">Style: Casual</option>
+                    <option value="short">Style: Shorten</option>
+                    <option value="expand">Style: Expand</option>
+                    <option value="keep_meaning">Style: Keep meaning</option>
+                </select>
+            </div>
+
+            <div class="status-row">
+                <div id="loader" class="loader" aria-live="polite"></div>
+                <div id="errorBox" class="error" role="alert"></div>
+            </div>
+
+            <div class="row-buttons">
+                <button id="translateBtn" class="translate-btn" type="submit">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    Translate
+                </button>
+
+                <button id="downloadBtn" type="button" class="secondary-btn" title="Download translation (.txt)">
+                    <i class="fa-solid fa-download"></i>
+                    Download
+                </button>
+
+                <button id="shareBtn" type="button" class="secondary-btn" title="Share translation">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    Share
+                </button>
+            </div>
+
+        </form>
+
+        <div class="field">
+            <label class="sr-only" for="outputText">Translated text</label>
+            <textarea
+                id="outputText"
+                placeholder="Translation will appear here..."
+                readonly></textarea>
+        </div>
+
+        <section class="action-buttons" aria-label="Actions">
+            <button id="copyBtn" type="button" onclick="copyText()" disabled>
+                <i class="fa-regular fa-copy"></i>
+                Copy
+            </button>
+
+            <button id="speakBtn" type="button" onclick="speakText()" disabled>
+                <i class="fa-solid fa-volume-high"></i>
+                Speak
+            </button>
+
+
+        </section>
+
+        <section id="learningPanel" class="learning" aria-live="polite">
+            <div class="learning-header">
+                <h2><i class="fa-solid fa-graduation-cap"></i> Learning hints</h2>
+                <button type="button" class="link-btn" id="clearHistoryBtn" title="Clear history">
+                    Clear history
+                </button>
+            </div>
+
+            <div class="hints-row">
+                <div class="hint-box">
+                    <div class="hint-title">Key words</div>
+                    <div id="wordChips" class="chips"></div>
+                </div>
+
+                <div class="hint-box">
+                    <div class="hint-title">Alternatives (heuristic)</div>
+                    <div id="wordHints" class="hints"></div>
+                </div>
+            </div>
+
+            <div class="small-note">Hints are best-effort (no external dictionary). They are meant to spark learning.</div>
+        </section>
+
+        <section class="history" aria-label="Translation history">
+            <div class="history-header">
+                <h2><i class="fa-solid fa-clock-rotate-left"></i> History</h2>
+                <div class="history-actions">
+                    <button id="clearOutputBtn" type="button" class="link-btn" title="Clear output only">Clear output</button>
+                </div>
+            </div>
+
+            <div id="historyList" class="history-list">
+                <!-- populated by JS -->
+            </div>
+        </section>
+
+    </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
+
